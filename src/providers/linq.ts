@@ -56,6 +56,16 @@ export class Linq {
     return text ? JSON.parse(text) : {};
   }
 
+  /** List the account's Linq phone numbers (the `from` line lives here). */
+  async phoneNumbers(): Promise<any> {
+    const res = await fetch(BASE + "/phone_numbers", {
+      headers: { Authorization: `Bearer ${this.token}` },
+    });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`Linq ${res.status}: ${text}`);
+    return text ? JSON.parse(text) : {};
+  }
+
   /** Send any GamePigeon URL (invite or move) as a balloon. */
   async send(url: string, opts: SendOpts = {}): Promise<any> {
     return this.sendPart(appPart(url, opts.caption ?? "GamePigeon"), opts);
