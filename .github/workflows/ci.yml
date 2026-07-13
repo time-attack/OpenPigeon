@@ -7,15 +7,17 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.8", "3.11", "3.12"]
+        node-version: ["22", "24"]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install
-        run: pip install -e .
-      - name: Codec tests (byte-exact vs real fixtures)
-        run: python tests/test_codec.py
+          node-version: ${{ matrix.node-version }}
+      - name: Codec tests (byte-exact vs real captures)
+        run: node test/codec.test.ts
       - name: Inbound tests (Linq + Photon receive)
-        run: python tests/test_inbound.py
+        run: node test/inbound.test.ts
+      - name: Typecheck + build
+        run: |
+          npm install --no-save typescript@^5.7
+          npx tsc -p tsconfig.json --noEmit

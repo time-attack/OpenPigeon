@@ -1,0 +1,27 @@
+{
+  "name": "openpigeon",
+  "version": "0.1.0",
+  "description": "Integrate GamePigeon iMessage games into your agent (Linq + Photon). Read the board, send moves. No AI, no SQLite.",
+  "type": "module",
+  "keywords": ["gamepigeon", "imessage", "linq", "photon", "8-ball", "bot", "agents"],
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md", "LICENSE", "docs"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node test/codec.test.ts && node test/inbound.test.ts",
+    "test:codec": "node test/codec.test.ts",
+    "test:inbound": "node test/inbound.test.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

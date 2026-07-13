@@ -1,112 +1,151 @@
 # 🕊️ OpenPigeon
 
-**Integrate GamePigeon into your iMessage agent in a few lines of Python.**
+**Integrate GamePigeon into your iMessage agent in a few lines of TypeScript.**
 
-OpenPigeon is a clean, reverse-engineered SDK for GamePigeon's iMessage games.
-It gives you one job — *turn an incoming message into a readable game state, and
-turn your move into a URL you send back* — and gets out of the way. Works with
+OpenPigeon is a clean, reverse-engineered SDK for GamePigeon's iMessage games. It
+does one job — *turn an incoming message into a readable game state, and turn
+your move into a URL you send back* — and stays out of the way. Works with
 [Linq](https://linqapp.com) (webhooks) and [Photon](https://photon.codes)
 (message stream).
 
-- ✅ **10+ games** decoded: pool/8-ball, cup pong, darts, sea battle, basketball,
+- ✅ **10+ games** decoded: 8-ball, cup pong, darts, sea battle, basketball,
   archery, mini golf, connect 4, word hunt, anagrams, word bites.
-- ✅ **`move.state` is a plain dict** — an agent can read the board directly.
+- ✅ **`move.state` is a plain object** — your agent reads the board directly.
 - ✅ **Send + receive** adapters for Linq and Photon.
 - ✅ **No AI, no SQLite, no Mac.** You receive from your provider's
-  webhook/stream, not by scraping `chat.db`.
-- ✅ **Zero dependencies** (stdlib only; examples optionally use Flask).
+  webhook/stream — never by scraping `chat.db`.
+- ✅ **Zero runtime dependencies.** Ships ESM + type declarations.
 
 ```bash
-pip install openpigeon
+npm install openpigeon
 ```
 
-## The entire API
+---
 
-```python
-import openpigeon as op
+## 60-second tour
 
-# ── RECEIVE ── in your webhook / message handler ──────────────────────────
-inbound = op.from_webhook(request.json)     # Linq webhook body   -> Inbound | None
-inbound = op.from_photon(message_dict)      # Photon stream msg   -> Inbound | None
+```ts
+import * as op from "openpigeon";
 
-if inbound:
-    m = inbound.move
-    m.game        # "connect4"
-    m.state       # {"grid": [...], "move": {...}, ...}  ← the board, as a dict
-    m.turn        # whose turn is next
+// read any GamePigeon URL
+const m = op.read(url);
+m.game;   // "connect4"
+m.num;    // 9
+m.turn;   // 2  (whose turn is next)
+m.state;  // { grid: [...], move: {...}, ... }  ← the board, as an object
 
-    # ── DECIDE ── your logic here (OpenPigeon ships none) ─────────────────
-    m.state["move"] = {"col": 3, "row": 0, "player": 2}
+// build your reply move
+const replyUrl = m.reply({ botId: "MY-STABLE-ID", state: m.state });
 
-    # ── REPLY ── build the move URL ───────────────────────────────────────
-    reply_url = m.reply(bot_id="MY-STABLE-ID", state=m.state)
-
-    # ── SEND ── via your provider ─────────────────────────────────────────
-    op.Linq(token="linq_...").send(reply_url, to=inbound.reply_to,
-                                   chat_id=inbound.chat_id)
-
-# start a fresh game
-op.invite("sea_battle")     # -> {"url": "...", "id": "...", ...}
+// start a fresh game
+op.invite("sea_battle");   // { url, id, ... }
 ```
 
-That's the whole surface. No cipher, no percent-encoding, no MSMessage plumbing —
-OpenPigeon handles all of it under `op.read()` / `Move.reply()`.
+That's the whole idea. No cipher, no percent-encoding, no MSMessage plumbing —
+`op.read()` / `Move.reply()` handle all of it.
+
+---
+
+## Receive: parse a webhook / stream message (never SQLite)
+
+### Linq — a complete bot (Express)
+
+```ts
+import express from "express";
+import * as op from "openpigeon";
+
+const app = express();
+app.use(express.json());
+const linq = new op.Linq({ token: process.env.LINQ_TOKEN! });
+const BOT_ID = "my-stable-bot-id";
+
+app.post("/webhook", async (req, res) => {
+  const inbound = op.fromWebhook(req.body);       // -> Inbound | null
+  if (!inbound || inbound.move.isInvite) return res.sendStatus(204);
+
+  const m = inbound.move;
+  // ↓↓↓ your move selection goes here (OpenPigeon ships none) ↓↓↓
+  const reply = m.reply({ botId: BOT_ID, state: m.state });
+  await linq.send(reply, { to: inbound.replyTo!, chatId: inbound.chatId ?? undefined });
+  res.sendStatus(200);
+});
+
+app.listen(8000);
+```
+
+Point your Linq webhook (event `message.received`) at `POST /webhook`. Full file:
+[`examples/linq-express-bot.ts`](examples/linq-express-bot.ts).
+
+### Photon — one process, no bridge
+
+```ts
+import { Spectrum } from "spectrum-ts";
+import { imessage, customizedMiniApp } from "spectrum-ts/providers/imessage";
+import * as op from "openpigeon";
+
+for await (const [space, message] of app.messages) {
+  const inbound = op.fromPhotonMessage(message);   // -> Inbound | null
+  if (!inbound || inbound.move.isInvite) continue;
+
+  const m = inbound.move;
+  const url = m.reply({ botId: BOT_ID, state: m.state, https: true }); // https carrier for Photon
+  await space.send(customizedMiniApp(op.Photon.balloon(url, "Your move!")));
+}
+```
+
+Full file: [`examples/photon-bot.ts`](examples/photon-bot.ts).
+
+---
 
 ## Seeing the board
 
 Every game turns its wire format into a documented, JSON-serializable `state`.
-For example, Connect 4:
+Connect 4, for instance:
 
-```python
-m = op.read(url)
-from openpigeon.games.connect4 import render
-print(render(m.state))
-# . . O X X X O
-# . . X O . . .
-# . . . . . . .
-# ...
-print(m.state["move"])   # {"col": 5, "row": 1, "player": 2}
+```ts
+import * as op from "openpigeon";
+import { render } from "openpigeon/games/connect4";
+
+const m = op.read(url);
+console.log(render(m.state));
+// . . O X X X O
+// . . X O . . .
+// . . . . . . .
+// ...
+m.state.move;   // { col: 5, row: 1, player: 2 }
 ```
 
-Each game's exact `state` shape is documented in [docs/GAMES.md](docs/GAMES.md).
+Each game's exact `state` shape is in [docs/GAMES.md](docs/GAMES.md).
 
-## Providers
+---
 
-### Linq (webhooks — pure Python, end to end)
+## API
 
-```python
-linq = op.Linq(token="linq_...")
-inbound = op.from_webhook(request.json)          # message.received event
-linq.send(reply_url, to=inbound.reply_to, chat_id=inbound.chat_id)
-```
+| call | returns | what it does |
+|---|---|---|
+| `op.read(url)` | `Move` | decode any invite/move URL |
+| `op.invite(game, opts?)` | `{ url, id, ... }` | build a fresh-game invite |
+| `op.fromWebhook(body)` | `Inbound \| null` | parse a Linq webhook |
+| `op.fromPhotonMessage(msg)` | `Inbound \| null` | parse a Photon message |
+| `op.gameList()` | `{name: tokens[]}` | registered games |
+| `m.reply({botId, state?, replay?, env?, https?})` | `string` | build your move URL |
+| `new op.Linq({token}).send(url, {to, chatId?})` | `Promise` | send a balloon |
+| `op.Photon.balloon(url, caption?)` | args for `customizedMiniApp()` | Photon send spec |
 
-See [`examples/linq_flask_bot.py`](examples/linq_flask_bot.py) — a complete bot
-in ~30 lines.
+`Inbound` = `{ move, replyTo, chatId, provider, isInvite }`.
 
-### Photon (message stream — Python decodes, Node sends)
-
-Photon holds a gRPC stream via `spectrum-ts` (Node). OpenPigeon decodes the
-message in Python and gives you the exact `customizedMiniApp(...)` args to send:
-
-```python
-inbound = op.from_photon(message_dict)           # richlink balloon
-reply_url = inbound.move.reply(bot_id="ME", state=..., https=True)  # https carrier
-op.Photon.balloon(reply_url)                     # -> args for spectrum-ts
-```
-
-See [`examples/photon_bridge.mjs`](examples/photon_bridge.mjs) +
-[`examples/photon_service.py`](examples/photon_service.py).
+---
 
 ## Adding a game
 
-One file in `openpigeon/games/`. Copy [`pool.py`](openpigeon/games/pool.py):
-implement `parse(replay, env) -> state`, `build(state, env) -> replay`, and
-`register(GameSpec(...))`. That's it.
+One file in `src/games/`. Copy [`pool.ts`](src/games/pool.ts): export
+`parse(replay, env) => state`, `build(state, env) => replay`, and
+`register({ name, tokens, parse, build })`.
 
 ## How it works
 
-See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the full reverse-engineered spec
-(balloon identity, the anagram cipher, the state envelope, the turn rule).
+Full reverse-engineered spec — balloon identity, the anagram cipher, the state
+envelope, the turn rule — in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Trust model & scope
 
@@ -114,17 +153,19 @@ GamePigeon is turn-based with no server or physics referee, so the sending
 client is authoritative over its turn. OpenPigeon reads and writes that state —
 **it does not decide moves.** Bring your own strategy (or a human).
 
-## Tests
+## Develop
 
 ```bash
-python tests/test_codec.py      # all game codecs, byte-exact vs real fixtures
-python tests/test_inbound.py    # Linq + Photon receive paths
-python examples/quickstart.py   # read/see-board/reply, no network
+npm test              # all game codecs (byte-exact vs real captures) + receive paths
+node examples/quickstart.ts
+npm run build         # tsc -> dist/
 ```
+
+Requires Node ≥ 22 (runs `.ts` directly via type-stripping; builds with tsc 5.7+).
 
 ## Legal
 
-OpenPigeon is an independent, interoperable reimplementation of a wire format,
-built from static analysis for interoperability. It ships no GamePigeon code or
-assets. "GamePigeon" is a trademark of its owner; this project is not affiliated
-with or endorsed by them. MIT licensed — see [LICENSE](LICENSE).
+Independent, interoperable reimplementation of a wire format, built from static
+analysis for interoperability. Ships no GamePigeon code or assets. "GamePigeon"
+is a trademark of its owner; this project is not affiliated with or endorsed by
+them. MIT — see [LICENSE](LICENSE).
