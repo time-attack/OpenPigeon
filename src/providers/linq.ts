@@ -58,7 +58,15 @@ export class Linq {
 
   /** Send any GamePigeon URL (invite or move) as a balloon. */
   async send(url: string, opts: SendOpts = {}): Promise<any> {
-    const part = appPart(url, opts.caption ?? "GamePigeon");
+    return this.sendPart(appPart(url, opts.caption ?? "GamePigeon"), opts);
+  }
+
+  /** Send a plain text message (e.g. an agent's chat reply). */
+  async sendText(text: string, opts: SendOpts = {}): Promise<any> {
+    return this.sendPart({ type: "text", value: text }, opts);
+  }
+
+  private async sendPart(part: Record<string, unknown>, opts: SendOpts): Promise<any> {
     if (opts.chatId) return this.post(`/chats/${opts.chatId}/messages`, { parts: [part] });
     const body: Record<string, unknown> = { to: opts.to, parts: [part] };
     if (this.fromNumber) body.from = this.fromNumber;
