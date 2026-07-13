@@ -1,0 +1,49 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="OpenPigeon logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="0.55" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#0ea5a4"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="120" y1="150" x2="360" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c7f9ec"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="0.35" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#3a3a3a"/>
+      <stop offset="0.5" stop-color="#141414"/>
+      <stop offset="1" stop-color="#000000"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000000" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <!-- app-icon tile -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#ffffff" opacity="0.06"/>
+
+  <!-- pigeon: swept wing + rounded body -->
+  <g filter="url(#soft)">
+    <!-- back wing -->
+    <path d="M300 150 C210 140 150 210 168 300 C182 262 230 236 300 252 Z" fill="#a5f3e4" opacity="0.9"/>
+    <!-- body -->
+    <path d="M168 300 C150 224 214 168 296 176 C356 182 392 224 384 280 C378 322 340 350 300 356 C286 386 250 398 214 392 C238 372 244 350 236 332 C210 328 182 318 168 300 Z" fill="url(#wing)"/>
+    <!-- head highlight/beak -->
+    <path d="M384 232 L432 244 L386 268 Z" fill="#f59e0b"/>
+    <!-- eye -->
+    <circle cx="352" cy="232" r="15" fill="#111827"/>
+    <circle cx="357" cy="227" r="4.5" fill="#ffffff"/>
+    <!-- front wing accent -->
+    <path d="M236 332 C266 300 322 300 348 322 C322 336 286 340 258 356 C252 344 246 338 236 332 Z" fill="#8be6d4" opacity="0.75"/>
+  </g>
+
+  <!-- 8-ball courier badge -->
+  <g filter="url(#soft)">
+    <circle cx="358" cy="366" r="66" fill="url(#ball)"/>
+    <circle cx="358" cy="366" r="66" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
+    <circle cx="358" cy="366" r="30" fill="#ffffff"/>
+    <text x="358" y="379" font-family="Arial, Helvetica, sans-serif" font-size="42" font-weight="800" fill="#111111" text-anchor="middle">8</text>
+    <ellipse cx="338" cy="344" rx="20" ry="12" fill="#ffffff" opacity="0.14"/>
+  </g>
+</svg>
