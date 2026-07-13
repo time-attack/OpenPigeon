@@ -186,5 +186,12 @@ Node ≥ 22 (runs `.ts` directly via type-stripping; builds with tsc 5.7+).
 
 ## License
 
-MIT — see [LICENSE](LICENSE). "GamePigeon" is a trademark of its owner; this project
-is not affiliated with or endorsed by them.
+**MIT** — © 2026 **time-attack**. See [LICENSE](LICENSE).
+
+You're free to use, modify, and redistribute OpenPigeon in your own projects,
+**including commercially — but you must keep the copyright and license notice
+(i.e., credit the author).** The MIT license requires the notice above to be
+included in all copies or substantial portions of the software.
+
+"GamePigeon" is a trademark of its owner; this project is not affiliated with or
+endorsed by them.

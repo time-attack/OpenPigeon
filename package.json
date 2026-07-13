@@ -3,7 +3,15 @@
   "version": "0.1.0",
   "description": "Integrate GamePigeon iMessage games into your agent (Linq + Photon). Read the board, send moves. No AI, no SQLite.",
   "type": "module",
-  "keywords": ["gamepigeon", "imessage", "linq", "photon", "8-ball", "bot", "agents"],
+  "keywords": [
+    "gamepigeon",
+    "imessage",
+    "linq",
+    "photon",
+    "8-ball",
+    "bot",
+    "agents"
+  ],
   "license": "MIT",
   "exports": {
     ".": {
@@ -11,7 +19,12 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist", "README.md", "LICENSE", "docs"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "docs"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "node test/codec.test.ts && node test/inbound.test.ts",
@@ -23,5 +36,6 @@
   },
   "devDependencies": {
     "typescript": "^5.7.0"
-  }
+  },
+  "author": "time-attack"
 }
