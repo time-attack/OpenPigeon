@@ -17,17 +17,17 @@ import { read } from "../move.ts";
 
 const BASE = "https://api.linqapp.com/api/partner/v3";
 
-/** The `imessage_app` message part carrying a GamePigeon balloon. */
+/** The `imessage_app` message part carrying a GamePigeon balloon.
+ *  App identity is nested under `app`; caption goes under `layout` (per the
+ *  Linq partner API). No image is attached — over Linq the recipient's
+ *  GamePigeon extension renders the board natively (liveLayoutInfo). */
 export function appPart(url: string, caption = "GamePigeon"): Record<string, unknown> {
   return {
     type: "imessage_app",
-    team_id: TEAM_ID,
-    bundle_id: BUNDLE_ID,
-    app_store_id: APP_STORE_ID,
-    app_name: APP_NAME,
+    app: { name: APP_NAME, team_id: TEAM_ID, bundle_id: BUNDLE_ID, app_store_id: APP_STORE_ID },
     url,
-    caption,
     fallback_text: caption,
+    layout: { caption },
   };
 }
 
@@ -67,8 +67,9 @@ export class Linq {
   }
 
   private async sendPart(part: Record<string, unknown>, opts: SendOpts): Promise<any> {
-    if (opts.chatId) return this.post(`/chats/${opts.chatId}/messages`, { parts: [part] });
-    const body: Record<string, unknown> = { to: opts.to, parts: [part] };
+    const message = { parts: [part] };
+    if (opts.chatId) return this.post(`/chats/${opts.chatId}/messages`, { message });
+    const body: Record<string, unknown> = { to: [opts.to], message };
     if (this.fromNumber) body.from = this.fromNumber;
     return this.post("/chats", body);
   }
