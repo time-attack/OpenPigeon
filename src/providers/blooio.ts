@@ -18,7 +18,7 @@
  */
 
 import { APP_NAME, BUNDLE_ID, TEAM_ID } from "../identity.ts";
-import { extractUrl, Inbound } from "../inbound.ts";
+import { Inbound, looksLikeGamePigeon } from "../inbound.ts";
 import { read } from "../move.ts";
 
 const BASE = "https://api.blooio.com/v4";
@@ -93,8 +93,15 @@ export class Blooio {
     const type = String(body.type ?? body.event_type ?? "");
     if (type && !type.includes("received")) return null; // inbound messages only
     const data = body.data ?? body;
-    const url = extractUrl(data);
-    if (!url) return null;
+    // Only decode a genuine app balloon — never a plain text message that merely
+    // quotes a GamePigeon URL. Blooio labels balloons `message_type:
+    // "imessage_app"` and puts the decoded app-state URL on `data.imessage_app.url`,
+    // so read that field directly instead of scanning the whole payload.
+    if (data.message_type && data.message_type !== "imessage_app") return null;
+    const app = data.imessage_app;
+    const url =
+      app && typeof app === "object" && typeof app.url === "string" ? app.url : null;
+    if (!url || !looksLikeGamePigeon(url)) return null;
     const sender = data.sender ?? {};
     const replyTo =
       (typeof sender === "object" ? sender.identifier ?? sender.handle : sender) ??

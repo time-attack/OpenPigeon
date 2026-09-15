@@ -72,13 +72,17 @@ decoded, so `data.imessage_app.url` arrives ready to read:
 import express from "express";
 import * as op from "openpigeon";
 
+const app = express();
+app.use(express.json());
+const BOT = "00000000-0000-4000-8000-OPENPIGEONBOT"; // stable id per bot
+
 const bloo = new op.Blooio({
   apiKey: process.env.BLOOIO_API_KEY!,
   fromNumber: "+1...", // your Blooio iMessage number
 });
 
 app.post("/webhook", async (req, res) => {
-  res.sendStatus(200);
+  res.sendStatus(200); // ack first; verify the signature in prod (see example below)
   const inb = op.fromBlooioWebhook(req.body);
   if (!inb || inb.move.isInvite) return;
   const m = inb.move;
@@ -87,6 +91,9 @@ app.post("/webhook", async (req, res) => {
   await bloo.send(url, { to: inb.replyTo! });
 });
 ```
+
+Production-ready version with `X-Blooio-Signature` verification and an
+admin-gated `/start`: [`examples/blooio-express-bot.ts`](examples/blooio-express-bot.ts).
 
 Same three lines of game logic work on any provider:
 
@@ -178,11 +185,9 @@ Per-game `state` shapes → [docs/GAMES.md](docs/GAMES.md) · adding a game is o
 | **Linq** | ✅ balloon + text | ✅ `message.received` webhook | pure-TS end to end; **native render** (`liveLayoutInfo`) |
 | **Photon** | ✅ via `spectrum-ts` | ✅ gRPC message stream | one process, no bridge; moves ride an https carrier |
 
-Every provider needs an iMessage number to send from. With **Blooio** that step
-is self-serve: you provision a number from the API/dashboard (no sales call),
-plans start at **$39/mo**, and the **$0 trial doesn't expire after a month** — so
-you can go from `npm install` to a native 8‑Ball invite in one sitting. Bring
-whichever provider you already use; the game code above is identical on all three.
+Every provider needs an iMessage number to send from; with **Blooio** that step
+is self-serve from its API/dashboard. Bring whichever provider you already use —
+the game code above is identical on all three.
 
 ## 🚫 What OpenPigeon does *not* do
 
