@@ -22,6 +22,17 @@ const bloo = new op.Blooio({
 const BOT_ID = "00000000-0000-4000-8000-OPENPIGEONBOT"; // keep stable per bot
 const WEBHOOK_SECRET = process.env.BLOOIO_WEBHOOK_SECRET ?? ""; // whsec_...
 
+// Fail closed, but loudly: without the secret every webhook is rejected (401),
+// so a bot that forgets this env var would run but never reply. Warn at startup
+// (and again on the first rejected request) instead of dying silently.
+if (!WEBHOOK_SECRET) {
+  console.warn(
+    "[blooio] BLOOIO_WEBHOOK_SECRET is not set — every /webhook request will be " +
+      "rejected with 401 and the bot will never reply. Set it to your whsec_... " +
+      "signing secret (POST /v4/webhooks response) to receive moves.",
+  );
+}
+
 function decide(move: op.Move): { state?: any; env?: Record<string, string> } {
   // re-send the board unchanged (a legal pass). Replace with your logic.
   return { state: move.state };
@@ -51,6 +62,11 @@ app.post(
   express.raw({ type: "application/json" }),
   (req, res) => {
     if (!verifyBlooioSignature(req.body as Buffer, req.headers["x-blooio-signature"])) {
+      console.warn(
+        WEBHOOK_SECRET
+          ? "[blooio] rejected /webhook: invalid or missing X-Blooio-Signature"
+          : "[blooio] rejected /webhook: BLOOIO_WEBHOOK_SECRET is unset (see startup warning)",
+      );
       return res.sendStatus(401);
     }
     // Ack immediately so a provider retry can't double-fire our reply, then do
