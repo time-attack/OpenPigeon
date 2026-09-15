@@ -33,6 +33,27 @@ function assert(cond: boolean, name: string) {
   assert(inb!.chatId === "chat-1", "linq: chatId");
 }
 
+// Blooio webhook (message.received) — balloon pre-decoded into data.imessage_app.url
+{
+  const body = {
+    type: "message.received", created_at: 1730000000000, organization_id: "org_1",
+    data: {
+      kind: "received", message_type: "imessage_app", text: "Your turn!",
+      sender: "+15551234567", recipient: "+15557654321", chat_id: "chat_1",
+      message_id: "msg_1", protocol: "imessage",
+      imessage_app: {
+        bundle_id: "com.gamerdelights.gamepigeon.ext", team_id: "EWFNLB79LQ",
+        url: aMove("connect4"), caption: "Your turn!",
+      },
+    },
+  };
+  const inb = op.fromBlooioWebhook(body);
+  assert(!!inb && inb.provider === "blooio", "blooio: parsed");
+  assert(inb!.move.game === "connect4", "blooio: game");
+  assert(inb!.replyTo === "+15551234567", "blooio: replyTo");
+  assert(inb!.chatId === "chat_1", "blooio: chatId");
+}
+
 // Photon richlink message
 {
   const msg = {
@@ -50,6 +71,8 @@ assert(op.fromWebhook({ event_type: "message.received", data: { parts: [{ type: 
   "linq: ignores non-gamepigeon");
 assert(op.fromPhotonMessage({ content: { type: "text", text: "hi" } }) === null,
   "photon: ignores non-gamepigeon");
+assert(op.fromBlooioWebhook({ type: "message.received", data: { message_type: "text", text: "hi" } }) === null,
+  "blooio: ignores non-gamepigeon");
 
 // https carrier reply decodes back
 {

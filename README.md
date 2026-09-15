@@ -6,7 +6,7 @@
 
 **Integrate GamePigeon iMessage games into your app in a few lines of TypeScript.**
 
-Read the board as plain data. Send moves as a URL. Works over Linq & Photon — no AI, no SQLite, no Mac.
+Read the board as plain data. Send moves as a URL. Works over Blooio, Linq & Photon — no AI, no SQLite, no Mac.
 
 [![license](https://img.shields.io/badge/license-MIT-3178c6.svg)](LICENSE)
 [![npm](https://img.shields.io/badge/npm-openpigeon-cb3837?logo=npm&logoColor=white)](https://www.npmjs.com/package/openpigeon)
@@ -65,6 +65,38 @@ npm install openpigeon
 
 ## Receive — from a webhook/stream, never SQLite
 
+The shortest path is a plain HTTP webhook. Blooio delivers the balloon already
+decoded, so `data.imessage_app.url` arrives ready to read:
+
+```ts
+import express from "express";
+import * as op from "openpigeon";
+
+const app = express();
+app.use(express.json());
+const BOT = "00000000-0000-4000-8000-OPENPIGEONBOT"; // stable id per bot
+
+const bloo = new op.Blooio({
+  apiKey: process.env.BLOOIO_API_KEY!,
+  fromNumber: "+1...", // your Blooio iMessage number
+});
+
+app.post("/webhook", async (req, res) => {
+  res.sendStatus(200); // ack first; verify the signature in prod (see example below)
+  const inb = op.fromBlooioWebhook(req.body);
+  if (!inb || inb.move.isInvite) return;
+  const m = inb.move;
+  // your move logic here
+  const url = m.reply({ botId: BOT, state: m.state });
+  await bloo.send(url, { to: inb.replyTo! });
+});
+```
+
+Production-ready version with `X-Blooio-Signature` verification and an
+admin-gated `/start`: [`examples/blooio-express-bot.ts`](examples/blooio-express-bot.ts).
+
+Same three lines of game logic work on any provider:
+
 <table>
 <tr><th>Linq (webhook)</th><th>Photon (stream)</th></tr>
 <tr valign="top"><td width="50%">
@@ -113,7 +145,7 @@ for await (const [space, message] of app.messages) {
 
 </td></tr></table>
 
-Full examples: [`examples/linq-express-bot.ts`](examples/linq-express-bot.ts) · [`examples/photon-bot.ts`](examples/photon-bot.ts) · [`examples/quickstart.ts`](examples/quickstart.ts)
+Full examples: [`examples/blooio-express-bot.ts`](examples/blooio-express-bot.ts) · [`examples/linq-express-bot.ts`](examples/linq-express-bot.ts) · [`examples/photon-bot.ts`](examples/photon-bot.ts) · [`examples/quickstart.ts`](examples/quickstart.ts)
 
 ## See the board
 
@@ -149,8 +181,13 @@ Per-game `state` shapes → [docs/GAMES.md](docs/GAMES.md) · adding a game is o
 
 | provider | send | receive | notes |
 |---|:--:|:--:|---|
+| **Blooio** | ✅ balloon + text | ✅ `message.received` webhook | pure-TS end to end; **native render**; inbound balloon delivered **already decoded** (`data.imessage_app.url`); self-serve number |
 | **Linq** | ✅ balloon + text | ✅ `message.received` webhook | pure-TS end to end; **native render** (`liveLayoutInfo`) |
 | **Photon** | ✅ via `spectrum-ts` | ✅ gRPC message stream | one process, no bridge; moves ride an https carrier |
+
+Every provider needs an iMessage number to send from; with **Blooio** that step
+is self-serve from its API/dashboard. Bring whichever provider you already use —
+the game code above is identical on all three.
 
 ## 🚫 What OpenPigeon does *not* do
 
@@ -161,7 +198,7 @@ Per-game `state` shapes → [docs/GAMES.md](docs/GAMES.md) · adding a game is o
 - **Decode-correct, not byte-identical** to a *captured* message — a rebuilt URL always decrypts to identical bytes (what the recipient parses), but the app's outer escaping is content-dependent and not reproduced verbatim.
 - **A few field *semantics* are inferred** (flagged in each module): cup_pong trajectory samples kept as opaque tokens; darts bull (25/50) is a best guess; some state tuples are positional. The *encodings* are exact and reversible.
 - **Photon sending happens in Node**, through `spectrum-ts` (a gRPC SDK). OpenPigeon gives you the `customizedMiniApp(...)` args, not the socket.
-- **You bring the account + host** (a Linq/Photon account; a public webhook endpoint for Linq). Add Linq HMAC signature verification before exposing a webhook publicly.
+- **You bring the account + host** (a Blooio/Linq/Photon account; a public webhook endpoint for the webhook providers). Verify the provider's webhook signature (Blooio and Linq both sign) before exposing an endpoint publicly.
 - **Not affiliated with GamePigeon.** Independent, interoperable reimplementation from static analysis; ships **no** GamePigeon code or assets.
 
 ## How it works
